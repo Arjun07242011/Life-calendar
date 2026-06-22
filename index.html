@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Calendar</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    color: #fff;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 13px;
+    font-weight: 300;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 6px;
+  }
+  #stats {
+    font-size: 11px;
+    color: #333;
+    letter-spacing: 0.1em;
+    margin-bottom: 24px;
+  }
+  canvas {
+    display: block;
+    max-width: 100%;
+    border-radius: 4px;
+  }
+  #btn {
+    margin-top: 24px;
+    background: #fff;
+    color: #000;
+    border: none;
+    padding: 12px 32px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    border-radius: 100px;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  #btn:active { opacity: 0.7; }
+  #note {
+    margin-top: 12px;
+    font-size: 11px;
+    color: #333;
+    text-align: center;
+    max-width: 280px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<h1>Your Life in Weeks</h1>
+<div id="stats"></div>
+<canvas id="c"></canvas>
+<button id="btn">Save Wallpaper</button>
+<p id="note">Tap Save, then set in Photos → Share → Use as Wallpaper</p>
+
+<script>
+const DOB = new Date('2011-07-24');
+const LIFESPAN = 90;
+const COLS = 52;
+const ROWS = LIFESPAN;
+const TOTAL_WEEKS = COLS * ROWS;
+
+// iPhone 16 Pro resolution
+const W = 1206;
+const H = 2622;
+
+const PAD_TOP = 260;
+const PAD_BOTTOM = 180;
+const PAD_LEFT = 44;
+const PAD_RIGHT = 44;
+
+function getWeeksLived() {
+  const now = new Date();
+  return Math.floor((now - DOB) / (7 * 24 * 60 * 60 * 1000));
+}
+
+function getAge() {
+  const now = new Date();
+  let age = now.getFullYear() - DOB.getFullYear();
+  const m = now.getMonth() - DOB.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < DOB.getDate())) age--;
+  return age;
+}
+
+function draw() {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  canvas.width = W;
+  canvas.height = H;
+
+  const weeksLived = getWeeksLived();
+  const age = getAge();
+
+  // Background
+  ctx.fillStyle = '#080808';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid math
+  const gridW = W - PAD_LEFT - PAD_RIGHT;
+  const gridH = H - PAD_TOP - PAD_BOTTOM;
+  const cellW = gridW / COLS;
+  const cellH = gridH / ROWS;
+  const dotR = Math.min(cellW, cellH) * 0.32;
+
+  // Draw dots
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const weekIndex = row * COLS + col;
+      const cx = PAD_LEFT + col * cellW + cellW / 2;
+      const cy = PAD_TOP + row * cellH + cellH / 2;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
+
+      if (weekIndex < weeksLived) {
+        // Past weeks — solid white
+        ctx.fillStyle = '#ffffff';
+      } else if (weekIndex === weeksLived) {
+        // Current week — subtle accent
+        ctx.fillStyle = '#aaaaaa';
+      } else {
+        // Future weeks — very dark
+        ctx.fillStyle = '#1a1a1a';
+      }
+      ctx.fill();
+    }
+  }
+
+  // Title
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `300 ${Math.round(W * 0.038)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.letterSpacing = '0.2em';
+  ctx.textAlign = 'center';
+  ctx.fillText('YOUR LIFE IN WEEKS', W / 2, 100);
+
+  // Divider
+  ctx.strokeStyle = '#1e1e1e';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD_LEFT, PAD_TOP - 28);
+  ctx.lineTo(W - PAD_RIGHT, PAD_TOP - 28);
+  ctx.stroke();
+
+  // Stats line
+  ctx.fillStyle = '#3a3a3a';
+  ctx.font = `300 ${Math.round(W * 0.022)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.fillText(`${weeksLived} weeks lived  ·  ${TOTAL_WEEKS - weeksLived} remaining`, W / 2, 148);
+
+  // Bottom label
+  ctx.fillStyle = '#2a2a2a';
+  ctx.font = `300 ${Math.round(W * 0.02)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.fillText(`Age ${age}  ·  ${LIFESPAN}-year life`, W / 2, H - 80);
+
+  // Update stats on page
+  document.getElementById('stats').textContent =
+    `${weeksLived} weeks lived · ${TOTAL_WEEKS - weeksLived} remaining`;
+
+  return canvas;
+}
+
+function saveWallpaper() {
+  const canvas = document.getElementById('c');
+  const link = document.createElement('a');
+  link.download = `life-calendar-week-${getWeeksLived()}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+// Init
+draw();
+document.getElementById('btn').addEventListener('click', saveWallpaper);
+</script>
+</body>
+</html>
